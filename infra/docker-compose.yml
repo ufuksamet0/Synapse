@@ -1,0 +1,13 @@
+services:
+  api:
+    build: ../services/api
+    ports: ["8094:8094"]
+    environment: ["ADDR=:8094"]
+    volumes: ["synapse-data:/srv/data"]
+  web:
+    build: ../apps/web
+    ports: ["3000:3000"]
+    environment: ["NEXT_PUBLIC_API=http://api:8094"]
+    depends_on: [api]
+volumes:
+  synapse-data:

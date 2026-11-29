@@ -1,0 +1,30 @@
+openapi: 3.1.0
+info: {title: Synapse, version: 0.6.0}
+servers: [{url: http://localhost:8094}]
+paths:
+  /healthz: {get: {responses: {'200': {description: ok}}}}
+  /readyz: {get: {responses: {'200': {description: ready}}}}
+  /metrics: {get: {responses: {'200': {description: counts}}}}
+  /keys: {post: {responses: {'201': {}}} , get: {responses: {'200': {}}}}
+  /keys/{id}: {delete: {responses: {'200': {}, '404': {}, '409': {}}}}
+  /workspaces: {post: {responses: {'201': {}}}, get: {responses: {'200': {}}}}
+  /workspaces/{id}: {get: {responses: {'200': {}, '404': {}}}}
+  /workspaces/{id}/members: {get: {responses: {'200': {}}}}
+  /invitations: {post: {responses: {'201': {}, '403': {}, '422': {}}}}
+  /invitations/accept: {post: {responses: {'200': {}, '404': {}}}}
+  /memberships/revoke: {post: {responses: {'200': {}, '403': {}, '404': {}, '409': {}}}}
+  /workspaces/{id}/resources: {post: {responses: {'201': {}}}, get: {responses: {'200': {}}}}
+  /boards: {post: {responses: {'201': {}}}, get: {responses: {'200': {}}}}
+  /boards/{id}: {get: {responses: {'200': {}, '404': {}}}, put: {responses: {'200': {}, '404': {}}}, delete: {responses: {'200': {}}}}
+  /documents: {post: {responses: {'201': {}}}, get: {responses: {'200': {}}}}
+  /documents/{id}: {get: {responses: {'200': {}, '404': {}}}, put: {responses: {'200': {}}}, delete: {responses: {'200': {}}}}
+  /resources/{id}: {get: {responses: {'200': {}, '404': {}}}, delete: {responses: {'200': {}}}}
+  /resources/{id}/snapshot: {get: {responses: {'200': {}, '404': {}}}}
+  /sync/checkpoint: {post: {responses: {'201': {}, '403': {}, '404': {}}}}
+  /comments: {post: {responses: {'201': {}}}, get: {responses: {'200': {}}}}
+  /comments/{id}/resolve: {post: {responses: {'200': {}, '404': {}}}}
+  /versions: {post: {responses: {'201': {}}}, get: {responses: {'200': {}}}}
+  /versions/{id}/restore: {post: {responses: {'201': {}, '404': {}}}}
+  /exports: {post: {responses: {'200': {}, '404': {}, '422': {}}}}
+  /ai/diagram: {post: {responses: {'201': {}, '422': {}}}}
+  /collaboration/{id}: {get: {responses: {'101': {description: websocket}}}}

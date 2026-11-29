@@ -1,0 +1,63 @@
+{
+  "workspaces": {
+    "data": [
+      {
+        "id": "ws_06489dc2a19b",
+        "name": "Synapse Demo",
+        "createdAt": "2026-11-29T22:05:18.517Z"
+      }
+    ]
+  },
+  "resources": {
+    "data": [
+      {
+        "id": "res_e5ac25a9c14f",
+        "wsId": "ws_06489dc2a19b",
+        "kind": "board",
+        "name": "Board Alpha",
+        "createdAt": "2026-11-29T22:05:18.671Z",
+        "deleted": false
+      },
+      {
+        "id": "res_f22ee0aaa3bc",
+        "wsId": "ws_06489dc2a19b",
+        "kind": "document",
+        "name": "Spec",
+        "createdAt": "2026-11-29T22:05:18.705Z",
+        "deleted": false,
+        "plain": "<h1>Spec</h1><p>Hello Synapse</p>"
+      },
+      {
+        "id": "res_476608d73ae2",
+        "wsId": "ws_06489dc2a19b",
+        "kind": "document",
+        "name": "Evil",
+        "createdAt": "2026-11-29T22:05:18.764Z",
+        "deleted": false,
+        "plain": "<h1>Hi</h1><p>x</p>"
+      }
+    ]
+  },
+  "versions": {
+    "data": [
+      {
+        "id": "ver_a9d111ea1439",
+        "resourceId": "res_e5ac25a9c14f",
+        "name": "v1",
+        "snapshot": "AQOCqLybCgAnAQVib2FyZAdvYmplY3RzACcBBWJvYXJkBG1ldGEBCACCqLybCgABdgoCaWR3Am8xBHR5cGV3BHJlY3QBeH0KAXl9CgF3faQBAWh9kAEBen0AB2dyb3VwSWR+BmxvY2tlZHkEdGV4dHcAAA==",
+        "createdAt": "2026-11-29T22:05:18.824Z",
+        "author": "key_2a493b"
+      },
+      {
+        "id": "ver_6996fa26abfa",
+        "resourceId": "res_e5ac25a9c14f",
+        "name": "restore:v1",
+        "snapshot": "AQSCqLybCgAnAQVib2FyZAdvYmplY3RzACcBBWJvYXJkBG1ldGEBAQCCqLybCgACiIKovJsKAwF2CgJpZHcCbzEEdHlwZXcEcmVjdAF4fQoBeX0KAXd9pAEBaH2QAQF6fQAHZ3JvdXBJZH4GbG9ja2VkeQR0ZXh0dwABgqi8mwoBAgI=",
+        "createdAt": "2026-11-29T22:05:18.862Z",
+        "author": "key_2a493b",
+        "restoredFrom": "ver_a9d111ea1439"
+      }
+    ]
+  },
+  "ts": "2026-11-29T22:05:19.102004"
+}

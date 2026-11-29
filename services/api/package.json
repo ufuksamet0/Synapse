@@ -1,0 +1,1 @@
+{"name":"synapse-api","private":true,"type":"module","scripts":{"start":"node src/index.js","test":"node --test "test/*.test.js""},"dependencies":{"express":"4.21.2","pg":"8.13.1","ws":"8.18.0","yjs":"13.6.27"},"devDependencies":{}}

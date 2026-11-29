@@ -1,0 +1,5 @@
+services/api/node_modules/
+services/api/.data/
+**/__pycache__/
+apps/web/node_modules/
+apps/web/.next/

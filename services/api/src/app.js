@@ -22,13 +22,9 @@ const buckets = new Map();
 // sanitization helpers
 function sanitizeHTML(html) {
   if (!html || typeof html !== 'string') return '';
-  // strip script tags and on* attributes, javascript: urls
   let s = html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
   s = s.replace(/\s+on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]*)/gi, '');
-  s = s.replace(/href\s*=\s*["']\s*javascript:[^"']*["']/gi, 'href="#"');
-  s = s.replace(/src\s*=\s*["']\s*javascript:[^"']*["']/gi, '');
-  // allowlist-ish: keep headings, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, a, code, pre, blockquote
-  // For simplicity, we don't strip unknown tags fully but neutralize dangerous ones
+  s = s.replace(/javascript:/gi, '');
   s = s.replace(/<(iframe|object|embed|form|style|link|meta|base)[^>]*>.*?<\/\1>/gi, '');
   s = s.replace(/<(iframe|object|embed|form|style|link|meta|base)[^>]*\/?>/gi, '');
   return s.slice(0, 200000);
@@ -238,7 +234,7 @@ export function createApp(store) {
     res.status(201).json(inv);
   });
 
-  app.post('/invitations/accept', require('write'), (req, res) => {
+  app.post('/invitations/accept', require('read'), (req, res) => {
     const c = cid(req);
     const inv = store.invitations.find((x) => x.token === req.body?.token && !x.used);
     if (!inv) return problem(res, c, 404, 'Not Found', 'invitation');

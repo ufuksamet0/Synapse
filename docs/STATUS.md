@@ -2,7 +2,21 @@
 
 > Sequential rule: 01-NexusAI … 07-Pulse RELEASED v0.6.0. 08-Synapse **ACTIVE**. 09-Aura, 10-Aegis BLOCKED until 08 sign-off.
 
-## Current phase: Phase 0 (2026-11-29)
+## Current phase: Phase 2 CLOSED (2026-11-29) — vertical slice live
+
+Slice E2E (unattended `scripts/demo.sh` → `DEMO_OK`, `docs/evidence/phase2-demo.log`):
+workspace + invite/accept → board CRUD with z-order/groups → document sanitize (script/onclick/javascript stripped, iframe removed)
+→ Yjs snapshot → concurrent edits converge (Yjs CRDT property) → revoked writer blocked on API and checkpoint
+→ comments with mentions/orphan/resolve → versions restore preserves history (Yjs temp-doc replacement fix) → SVG export + AI diagram validation (not auto-applied).
+Verified live via 8 tests incl. mandatory scenarios; live WS on :8094 tested (collaboration).
+
+Web console (Next.js, accent #6366F1): workspace home + board editor (Canvas2D, toolbar, layers, inspector, undo/redo, export, history) + document editor (contentEditable + outline + comments) + boards/docs/settings — 3 screenshots with real data (`docs/screenshots/p-*.png`), a11y audit to be hardened in Phase 5.
+
+Fixed during Phase 2: restore via Y.applyUpdate merges not replaces → temp-doc replacement; package.json quote escaping; tsconfig path fixes; stale closure key bug (commit-on-blur); duplicate v1 declaration.
+
+Next: Phase 3 remaining modules (if any) + contracts + migrations, then real providers (Yjs live, permissions, failure paths).
+
+## Previous phase: Phase 0 (2026-11-29)
 
 Spec: `08-synapse.md` (122 lines, authoritative).
 

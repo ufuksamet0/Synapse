@@ -25,3 +25,7 @@ Fixed during build: package.json quote escape; restore merge bug (temp-doc repla
 ## Environment (actual)
 - Node v26.5.0 / npm 11.17.0 — API in Node (yjs 13.6.27, ws 8.18.0), tests via node:test.
 - Yjs real, WS real, Canvas2D real, Postgres memory (PG queued), S3/Redis/NestJS queued.
+
+## AI + Motion pass (2026-12-01)
+- AI provider: CV/AIprovider.md via scripts/ai_env.sh (AI_BASE_URL/AI_API_KEY/AI_MODEL, secret never in code). Live provider: Muse Spark 1.2 Contributor at https://api.meta.ai/v1; stub fallback labeled.
+- MotionUI: 120-200ms ease-out utilities + prefers-reduced-motion support (web _product/product.css or native Motion.swift for 09-Aura).

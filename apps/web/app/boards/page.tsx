@@ -1,10 +1,12 @@
 "use client";
+import { useAccessKey } from "../_product/useAccessKey";
+import { apiFetch } from "../_product/client";
 import { useState, useEffect } from "react";
 import { API_BASE } from "../lib/api";
 import { Badge, CommitField, Empty, ErrorPanel } from "../components/ui";
 
 export default function BoardsPage() {
-  const [key,setKey]=useState("");
+  const [key,setKey]=useAccessKey();
   const [wsId,setWsId]=useState("");
   const [boards,setBoards]=useState<any[]>([]);
   const [error,setError]=useState<string|null>(null);
@@ -20,7 +22,7 @@ export default function BoardsPage() {
     if(!k) return;
     // if ws in url, load that workspace's boards
     const q = wsId ? `?workspace_id=${wsId}` : "";
-    const res=await fetch(`${API_BASE}/boards${q}`,{headers:{"X-API-Key":k}});
+    const res=await apiFetch(`${API_BASE}/boards${q}`,{headers:{"X-API-Key":k}});
     if(!res.ok){ setError(`${res.status}: ${(await res.json().catch(()=>({}))).detail || res.statusText}`); return; }
     const j=await res.json();
     setBoards(j.data||[]);
@@ -28,7 +30,7 @@ export default function BoardsPage() {
 
   async function create(e:React.FormEvent){
     e.preventDefault();
-    const res=await fetch(`${API_BASE}/boards`,{method:'POST',headers:{"X-API-Key":key,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:wsId,name,objects:[]})});
+    const res=await apiFetch(`${API_BASE}/boards`,{method:'POST',headers:{"X-API-Key":key,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:wsId,name,objects:[]})});
     if(!res.ok){ setError(`${res.status}: ${(await res.json()).detail}`); return; }
     load(key);
   }

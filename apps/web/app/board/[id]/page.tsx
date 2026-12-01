@@ -1,100 +1,27 @@
-"use client";
-import { useState, useEffect, useRef } from "react";
-import { API_BASE } from "../../lib/api";
-import { Badge } from "../../components/ui";
-
-/* Minimal board editor: Canvas2D + layers + inspector + undo/redo + Yjs sync stub */
-export default function BoardEditor({ params }: { params: { id: string } }) {
-  const id = params.id;
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [objects, setObjects] = useState<any[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [key, setKey] = useState("");
-  const [history, setHistory] = useState<any[][]>([]);
-  const [future, setFuture] = useState<any[][]>([]);
-
-  useEffect(() => {
-    const k = sessionStorage.getItem('synapse_key') || '';
-    setKey(k);
-    if (!k) return;
-    fetch(`${API_BASE}/boards/${id}`, { headers: { "X-API-Key": k } }).then(r=>r.json()).then(j=>{ if(j.objects) setObjects(j.objects); }).catch(()=>{});
-  }, [id]);
-
-  useEffect(() => {
-    const c = canvasRef.current;
-    if (!c) return;
-    const ctx = c.getContext('2d')!;
-    ctx.clearRect(0,0,c.width,c.height);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0,0,c.width,c.height);
-    ctx.strokeStyle = '#e2e8f0';
-    for(let i=0;i<800;i+=50){ ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,600); ctx.stroke(); }
-    for(let i=0;i<600;i+=50){ ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(800,i); ctx.stroke(); }
-    for(const o of objects){
-      ctx.fillStyle = selected===o.id ? '#c7d2fe' : '#e2e8f0';
-      ctx.strokeStyle = selected===o.id ? '#6366f1' : '#64748b';
-      if(o.type==='rect') { ctx.fillRect(o.x,o.y,o.w,o.h); ctx.strokeRect(o.x,o.y,o.w,o.h); }
-      else if(o.type==='ellipse'){ ctx.beginPath(); ctx.ellipse(o.x+o.w/2,o.y+o.h/2,o.w/2,o.h/2,0,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
-      else if(o.type==='text'){ ctx.fillStyle='#0f172a'; ctx.fillText(o.text||'Text', o.x, o.y+14); }
-    }
-  }, [objects, selected]);
-
-  function pushHistory(next: any[]) {
-    setHistory(h=>[...h, objects]);
-    setFuture([]);
-    setObjects(next);
-    persist(next);
-  }
-  function undo(){ if(history.length===0) return; const prev=history[history.length-1]; setFuture(f=>[...f, objects]); setHistory(h=>h.slice(0,-1)); setObjects(prev); persist(prev); }
-  function redo(){ if(future.length===0) return; const n=future[future.length-1]; setFuture(f=>f.slice(0,-1)); setHistory(h=>[...h, objects]); setObjects(n); persist(n); }
-
-  function persist(next:any[]){
-    const k = sessionStorage.getItem('synapse_key') || key;
-    if(!k) return;
-    fetch(`${API_BASE}/boards/${id}`, { method:'PUT', headers:{"X-API-Key":k,"Content-Type":"application/json"}, body: JSON.stringify({ objects: next }) }).catch(()=>{});
-  }
-
-  function addRect(){
-    const o={ id: 'obj_'+Math.random().toString(36).slice(2,8), type:'rect', x: 100+Math.random()*400, y:100+Math.random()*300, w:120, h:80, z: objects.length };
-    pushHistory([...objects, o]);
-  }
-  function addText(){
-    const o={ id: 'obj_'+Math.random().toString(36).slice(2,8), type:'text', x:100, y:100, w:100, h:20, z:objects.length, text:'Hello Synapse' };
-    pushHistory([...objects, o]);
-  }
-
-  return (
-    <div>
-      <h1>Board editor</h1>
-      <p className="hint">Toolbar • Canvas • Layers • Inspector • Undo/Redo • Export • History drawer • Offline indicator</p>
-      <div style={{display:'flex', gap:8, marginBottom:12}}>
-        <button className="btn primary" onClick={addRect}>+ Rect</button>
-        <button className="btn" onClick={addText}>+ Text</button>
-        <button className="btn" onClick={undo} disabled={history.length===0}>Undo</button>
-        <button className="btn" onClick={redo} disabled={future.length===0}>Redo</button>
-        <button className="btn" onClick={()=>{ fetch(`${API_BASE}/exports`,{method:'POST',headers:{"X-API-Key":sessionStorage.getItem('synapse_key')||key,"Content-Type":"application/json"},body:JSON.stringify({resource_id:id,format:'svg'})}).then(r=>r.text()).then(t=>{ const blob=new Blob([t],{type:'image/svg+xml'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='board.svg'; a.click(); });}}>Export SVG</button>
-      </div>
-      <div style={{display:'grid', gridTemplateColumns:'1fr 240px', gap:16}}>
-        <canvas ref={canvasRef} width={800} height={600} style={{border:'1px solid var(--border)', borderRadius:8, background:'#fff'}} onClick={e=>{
-          const rect=canvasRef.current!.getBoundingClientRect();
-          const x=e.clientX-rect.left, y=e.clientY-rect.top;
-          const hit=[...objects].reverse().find(o=> x>=o.x && x<=o.x+o.w && y>=o.y && y<=o.y+o.h);
-          setSelected(hit?hit.id:null);
-        }} />
-        <div>
-          <div className="panel"><h3>Layers</h3><ul>{objects.map(o=> <li key={o.id} style={{fontWeight:selected===o.id?'bold':undefined, cursor:'pointer'}} onClick={()=>setSelected(o.id)}>{o.type} {o.id.slice(0,6)} z={o.z}</li>)}</ul></div>
-          <div className="panel" style={{marginTop:12}}><h3>Inspector</h3>{selected ? (()=>{ const o=objects.find(x=>x.id===selected); if(!o) return <p>—</p>; return <div><p className="mono">{o.id}</p><p>x:{o.x} y:{o.y} w:{o.w} h:{o.h}</p><button className="btn" onClick={()=>{ pushHistory(objects.filter(x=>x.id!==selected)); setSelected(null);}}>Delete</button></div>;})() : <p className="hint">Select an object.</p>}</div>
-          <div className="panel" style={{marginTop:12}}><h3>History</h3><button className="btn" onClick={async()=>{
-            const k=sessionStorage.getItem('synapse_key')||key;
-            const res=await fetch(`${API_BASE}/versions?resource_id=${id}`,{headers:{"X-API-Key":k}});
-            const j=await res.json(); alert(JSON.stringify(j.data||[],null,2));
-          }}>View versions</button><button className="btn" style={{marginLeft:8}} onClick={async()=>{
-            const k=sessionStorage.getItem('synapse_key')||key;
-            await fetch(`${API_BASE}/versions`,{method:'POST',headers:{"X-API-Key":k,"Content-Type":"application/json"},body:JSON.stringify({resource_id:id,name:'manual'})});
-            alert('snapshot created');
-          }}>Snapshot</button></div>
-        </div>
-      </div>
-    </div>
-  );
+'use client';
+import {useParams} from 'next/navigation';
+import {useEffect,useRef,useState} from 'react';
+import * as Y from 'yjs';
+import {useCollaboration} from '../../lib/useCollaboration';
+import {API_BASE,apiFetch,request} from '../../_product/client';
+type Shape={id:string;type:string;x:number;y:number;w:number;h:number;z:number;text?:string};
+export default function BoardEditor(){
+ const {id}=useParams<{id:string}>();const {document,status,error,writable}=useCollaboration(id);
+ const canvas=useRef<HTMLCanvasElement>(null),origin=useRef({}),undo=useRef<Y.UndoManager|null>(null);
+ const [objects,setObjects]=useState<Shape[]>([]),[selected,setSelected]=useState<string|null>(null),[ready,setReady]=useState(false),[notice,setNotice]=useState(''),[actionError,setActionError]=useState(''),[prompt,setPrompt]=useState(''),[preview,setPreview]=useState<Shape[]|null>(null),[busy,setBusy]=useState(false);
+ const selectedObject=objects.find(o=>o.id===selected);
+ function array(){return document.getMap('board').get('objects') as Y.Array<Shape>|undefined;}
+ useEffect(()=>{const board=document.getMap('board');function changed(){const entries=board.get('objects') as Y.Array<Shape>|undefined;if(entries){setReady(true);setObjects(entries.toArray().filter(o=>['x','y','w','h'].every(k=>Number.isFinite((o as any)[k]))));if(!undo.current)undo.current=new Y.UndoManager(entries,{trackedOrigins:new Set([origin.current])});}}board.observeDeep(changed);changed();return()=>{board.unobserveDeep(changed);undo.current?.destroy();undo.current=null;};},[document]);
+ useEffect(()=>{const context=canvas.current?.getContext('2d');if(!context)return;context.clearRect(0,0,800,600);context.fillStyle='#fff';context.fillRect(0,0,800,600);context.strokeStyle='#e3e9ef';for(let x=0;x<800;x+=40){context.beginPath();context.moveTo(x,0);context.lineTo(x,600);context.stroke();}for(const shape of objects){context.fillStyle=shape.id===selected?'#d9e9f5':'#e9eff5';context.strokeStyle=shape.id===selected?'#2f6f9b':'#697d91';if(shape.type==='rect'){context.fillRect(shape.x,shape.y,shape.w,shape.h);context.strokeRect(shape.x,shape.y,shape.w,shape.h);}else if(shape.type==='ellipse'){context.beginPath();context.ellipse(shape.x+shape.w/2,shape.y+shape.h/2,Math.abs(shape.w/2),Math.abs(shape.h/2),0,0,Math.PI*2);context.fill();context.stroke();}else if(shape.type==='line'){context.beginPath();context.moveTo(shape.x,shape.y);context.lineTo(shape.x+shape.w,shape.y+shape.h);context.stroke();}if(shape.text){context.fillStyle='#172b3d';context.font='14px system-ui';context.fillText(String(shape.text),shape.x+8,shape.y+23,Math.max(1,shape.w-16));}}},[objects,selected]);
+ function add(type:string){const entries=array();if(!writable||!entries)return;document.transact(()=>entries.push([{id:crypto.randomUUID(),type,x:80+(objects.length%5)*35,y:90+(objects.length%5)*35,w:150,h:type==='text'?40:90,z:objects.length,text:type==='text'?'New text':''}]),origin.current);}
+ function update(changes:Partial<Shape>){const entries=array();if(!entries||!writable||!selected)return;const index=entries.toArray().findIndex(o=>o.id===selected);if(index<0)return;document.transact(()=>{const value={...entries.get(index),...changes};entries.delete(index,1);entries.insert(index,[value]);},origin.current);}
+ function remove(){const entries=array();if(!entries||!writable||!selected)return;const index=entries.toArray().findIndex(o=>o.id===selected);if(index>=0)document.transact(()=>entries.delete(index,1),origin.current);setSelected(null);}
+ async function exportFile(format:string){try{const response=await apiFetch(API_BASE+'/exports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resource_id:id,format})});if(!response.ok)throw new Error('Could not export this board');const url=URL.createObjectURL(await response.blob());const link=window.document.createElement('a');link.href=url;link.download='board.'+format;link.click();URL.revokeObjectURL(url);}catch(e){setActionError(e instanceof Error?e.message:'Export failed');}}
+ return <section><h1>Board</h1><p role="status">{status}{!writable?' · Read only':''}</p>{(error||actionError)&&<p role="alert">{error||actionError}</p>}{notice&&<p role="status">{notice}</p>}
+  <div className="actions" style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:14}}>{['rect','ellipse','text','line'].map(type=><button className="btn" key={type} disabled={!writable||!ready} onClick={()=>add(type)}>Add {type}</button>)}<button className="btn" disabled={!writable} onClick={()=>undo.current?.undo()}>Undo</button><button className="btn" disabled={!writable} onClick={()=>undo.current?.redo()}>Redo</button>{['svg','png','pdf'].map(format=><button className="btn" key={format} onClick={()=>exportFile(format)}>Export {format.toUpperCase()}</button>)}<button className="btn" disabled={!writable} onClick={async()=>{try{await request('/versions',{resource_id:id});setNotice('Board version saved.');}catch(e){setActionError(e instanceof Error?e.message:'Snapshot failed');}}}>Save version</button></div>
+  <div className="synapse-editor-grid"><canvas ref={canvas} width={800} height={600} tabIndex={0} aria-label={'Board with '+objects.length+' objects. Select an object in Layers to edit it.'} style={{border:'1px solid #b8c5d6',borderRadius:8}} onClick={event=>{const box=canvas.current!.getBoundingClientRect();const x=(event.clientX-box.left)*800/box.width,y=(event.clientY-box.top)*600/box.height;setSelected([...objects].reverse().find(o=>x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h)?.id||null);}} onKeyDown={event=>{if(event.key==='Delete'){event.preventDefault();remove();}}}/>
+   <aside><section className="panel"><h2>Layers</h2>{objects.length===0?<p>Add a shape to start your board.</p>:objects.map(object=><button className="btn" key={object.id} aria-pressed={selected===object.id} onClick={()=>setSelected(object.id)} style={{display:'block',width:'100%',marginBottom:5}}>{object.text||object.type}</button>)}</section>{selectedObject&&<section className="product-form"><h2>Object</h2>{(['x','y','w','h'] as const).map(field=><label key={field}>{field.toUpperCase()}<input type="number" value={selectedObject[field]} disabled={!writable} onChange={event=>{const value=Number(event.target.value);if(Number.isFinite(value)&&Math.abs(value)<=5000&&(!(field==='w'||field==='h')||value>0))update({[field]:value});}}/></label>)}<label>Label<input value={selectedObject.text||''} maxLength={1000} disabled={!writable} onChange={event=>update({text:event.target.value})}/></label><button disabled={!writable} onClick={remove}>Delete object</button></section>}</aside>
+  </div>
+  <form className="product-form" onSubmit={async event=>{event.preventDefault();setBusy(true);setActionError('');try{const result=await request('/ai/diagram',{prompt,resource_id:id});setPreview(result.preview.objects);}catch(e){setActionError(e instanceof Error?e.message:'AI could not generate a diagram');}finally{setBusy(false);}}}><h2>Create with AI</h2><label>Describe a diagram<textarea value={prompt} maxLength={1000} onChange={event=>setPrompt(event.target.value)} required/></label><button disabled={!writable||busy}>{busy?'Generating…':'Generate preview'}</button>{preview&&<section><h3>Review {preview.length} proposed objects</h3><ul>{preview.map((object,index)=><li key={index}>{object.text||object.type}</li>)}</ul><button type="button" onClick={()=>{const entries=array();if(entries&&writable)document.transact(()=>entries.push(preview.map(o=>({...o,id:crypto.randomUUID()}))),origin.current);setPreview(null);}}>Apply to board</button><button type="button" onClick={()=>setPreview(null)}>Discard</button></section>}</form>
+ </section>;
 }

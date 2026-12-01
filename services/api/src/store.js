@@ -1,8 +1,11 @@
 /** In-memory live store (+ PG write-through in later phases). */
-export function newStore() {
-  return {
+import { attachPersistence } from "./persistence.js";
+
+export function newStore(filename) {
+  return attachPersistence({
     keys: [],
     audit: [],
+    aiRuns: [],
     workspaces: [], // {id,name,createdAt}
     memberships: [], // {wsId,keyId,role,status}
     invitations: [], // {id,wsId,role,token,createdAt,used}
@@ -13,7 +16,7 @@ export function newStore() {
     versions: [], // named immutable snapshots
     comments: [],
     checkpoints: [], // {id,resourceId,keyId,clock,createdAt}
-  };
+  }, filename);
 }
 
 export function audit(store, actor, action, ref = '') {

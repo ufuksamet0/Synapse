@@ -161,7 +161,12 @@ test('export and AI: SVG export + AI diagram validation', async () => {
   assert.equal(r.status, 200);
   assert.ok(r.raw.includes('<svg'));
   r = await call('POST', '/exports', { resource_id: board, format: 'pdf' }, owner);
-  assert.equal(r.status, 422);
+  assert.equal(r.status, 200);
+  assert.ok(r.raw.startsWith('%PDF-'));
+  r = await call('POST', '/exports', { resource_id: board, format: 'png' }, owner);
+  assert.equal(r.status, 200);
+  assert.ok(r.raw.includes('PNG'));
+  assert.ok(!r.raw.includes('<svg')); 
   r = await call('POST', '/ai/diagram', { prompt: 'flowchart with 3 boxes' }, owner);
   assert.equal(r.status, 201);
   assert.ok(r.json.preview.objects.length >= 2);

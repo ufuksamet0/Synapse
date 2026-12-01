@@ -67,3 +67,5 @@ input, select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px 
   table { display: block; overflow-x: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.synapse-document{min-height:360px;padding:28px;line-height:1.7;background:var(--surface,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;overflow-wrap:anywhere}.synapse-document:focus{outline:2px solid #557c98}.synapse-document p{margin:.6em 0}.synapse-document h2{margin-top:1em}.synapse-document pre{white-space:pre-wrap}
+.synapse-editor-grid{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:18px}.synapse-editor-grid canvas{width:100%;height:auto;align-self:start}.synapse-editor-grid .product-form{padding:12px;margin-top:12px}@media(max-width:850px){.synapse-editor-grid{grid-template-columns:1fr}}

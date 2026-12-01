@@ -1,10 +1,12 @@
 "use client";
+import { useAccessKey } from "../_product/useAccessKey";
+import { apiFetch } from "../_product/client";
 import { useState, useEffect } from "react";
 import { API_BASE } from "../../lib/api";
 import { Badge, CommitField, Empty, ErrorPanel } from "../components/ui";
 
 export default function DocsPage() {
-  const [key,setKey]=useState("");
+  const [key,setKey]=useAccessKey();
   const [wsId,setWsId]=useState("");
   const [docs,setDocs]=useState<any[]>([]);
   const [error,setError]=useState<string|null>(null);
@@ -19,7 +21,7 @@ export default function DocsPage() {
     setKey(k);
     if(!k) return;
     const q = wsId ? `?workspace_id=${wsId}` : "";
-    const res=await fetch(`${API_BASE}/documents${q}`,{headers:{"X-API-Key":k}});
+    const res=await apiFetch(`${API_BASE}/documents${q}`,{headers:{"X-API-Key":k}});
     if(!res.ok){ setError(`${res.status}`); return; }
     const j=await res.json();
     setDocs(j.data||[]);
@@ -27,7 +29,7 @@ export default function DocsPage() {
 
   async function create(e:React.FormEvent){
     e.preventDefault();
-    const res=await fetch(`${API_BASE}/documents`,{method:'POST',headers:{"X-API-Key":key,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:wsId,name,content:"<h1>Hello</h1><p>Start writing…</p>"})});
+    const res=await apiFetch(`${API_BASE}/documents`,{method:'POST',headers:{"X-API-Key":key,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:wsId,name,content:"<h1>Hello</h1><p>Start writing…</p>"})});
     if(!res.ok){ setError(`${res.status}`); return; }
     load(key);
   }

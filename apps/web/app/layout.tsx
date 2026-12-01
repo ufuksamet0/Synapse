@@ -1,3 +1,5 @@
+import AccessBar from "./_product/AccessBar";
+import "./_product/product.css";
 import type { ReactNode } from "react";
 import "./globals.css";
 import Nav from "./components/nav";
@@ -18,7 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <div className="brand"><span className="dot" aria-hidden />Synapse</div>
             <Nav items={NAV} />
           </aside>
-          <main id="main" className="main">{children}</main>
+          <main id="main" className="main"><AccessBar />{children}</main>
         </div>
       </body>
     </html>

@@ -4,6 +4,9 @@ import { config } from './config.js';
 import * as auth from './auth.js';
 import { newStore, audit } from './store.js';
 import * as Y from 'yjs';
+import { generateDiagram } from './ai.js';
+import sharp from 'sharp';
+import PDFDocument from 'pdfkit';
 
 export function cid(req) {
   return req.headers['x-request-id'] || crypto.randomUUID().slice(0, 8);
@@ -54,6 +57,23 @@ function isValidBoardName(name) {
 export function createApp(store) {
   const app = express();
   app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    if (store.storageFailed) return res.status(503).json({detail:'Storage is unavailable. Restart after fixing the data volume.'});
+    const end = res.end;
+    res.end = function (...args) {
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && res.statusCode < 400) {
+        try { store.persist?.(); } catch {
+          store.storageFailed = true;
+          res.statusCode = 503;
+          res.setHeader('Content-Type', 'application/json');
+          res.removeHeader('Content-Length');
+          return end.call(this, JSON.stringify({ detail: 'State could not be committed' }));
+        }
+      }
+      return end.apply(this, args);
+    };
+    next();
+  });
 
   app.use((req, res, next) => {
     const o = req.headers.origin;
@@ -482,6 +502,12 @@ export function createApp(store) {
   });
 
   // collaboration: snapshot + checkpoint + awareness
+  app.get('/resources/:id/access', require('read'), (req, res) => {
+    const resource=store.resources.find(r=>r.id===req.params.id&&!r.deleted);
+    if(!resource||!canRead(resource.wsId,req.key.id))return problem(res,cid(req),404,'Not Found','resource');
+    res.json({read:true,write:canWrite(resource.wsId,req.key.id)});
+  });
+
   app.get('/resources/:id/snapshot', require('read'), (req, res) => {
     const c = cid(req);
     const r = store.resources.find(x => x.id === req.params.id && !x.deleted);
@@ -634,23 +660,37 @@ export function createApp(store) {
   });
 
   // exports
-  app.post('/exports', require('read'), (req, res) => {
+  app.post('/exports', require('read'), async (req, res) => {
     const c = cid(req);
     const { resource_id: rid, format } = req.body || {};
     const r = store.resources.find(x => x.id === rid && !x.deleted);
     if (!r || !canRead(r.wsId, req.key.id)) return problem(res, c, 404, 'Not Found', 'resource');
-    if (!['svg', 'png'].includes(format)) return problem(res, c, 422, 'Unprocessable', 'format must be svg|png (pdf queued)');
-    if (r.kind !== 'board') return problem(res, c, 422, 'Unprocessable', 'only boards export server-side');
+    if (!['svg', 'png', 'pdf'].includes(format)) return problem(res, c, 422, 'Unprocessable', 'format must be svg, png or pdf');
+    if (r.kind === 'document') {
+      if(format!=='pdf')return problem(res,c,422,'Unprocessable','Documents export as PDF');
+      try{
+        const document=store.docs.get(rid);
+        const rich=document.getXmlFragment('default');
+        const text=(rich.length?rich.toString():document.getText('content').toString()).replace(/<[^>]+>/g,' ');
+        const pdf=new PDFDocument({margin:48});const chunks=[];
+        pdf.on('data',chunk=>chunks.push(chunk));
+        const completed=new Promise((resolve,reject)=>{pdf.on('end',resolve);pdf.on('error',reject);});
+        pdf.fontSize(20).text(r.name);pdf.moveDown();pdf.fontSize(12).text(text);pdf.end();await completed;
+        res.type('application/pdf');return res.send(Buffer.concat(chunks));
+      }catch{return problem(res,c,503,'Export Failed','Could not render document');}
+    }
+    if (r.kind !== 'board') return problem(res,c,422,'Unprocessable','Unsupported resource');
     const doc = store.docs.get(rid);
     let objects = [];
     try { objects = doc.getMap('board').get('objects')?.toArray() || []; } catch {}
-    // server SVG generation (deterministic, validated, no arbitrary code)
+    objects = sanitizeBoardObjects(objects);
+    // Render validated geometry and escaped labels.
     let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">`;
     svg += `<rect width="800" height="600" fill="#fff"/>`;
     for (const o of objects) {
       if (o.type === 'rect') svg += `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="#e2e8f0" stroke="#64748b"/>`;
       else if (o.type === 'ellipse') svg += `<ellipse cx="${o.x + o.w/2}" cy="${o.y + o.h/2}" rx="${o.w/2}" ry="${o.h/2}" fill="#e2e8f0" stroke="#64748b"/>`;
-      else if (o.type === 'text') svg += `<text x="${o.x}" y="${o.y+16}" font-family="sans-serif" font-size="14">${String(o.text).replace(/</g,'&lt;')}</text>`;
+      else if (o.type === 'text') svg += `<text x="${o.x}" y="${o.y+16}" font-family="sans-serif" font-size="14">${String(o.text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</text>`;
     }
     svg += `</svg>`;
     const id = 'exp_' + crypto.randomBytes(6).toString('hex');
@@ -659,18 +699,47 @@ export function createApp(store) {
       res.set('Content-Type', 'image/svg+xml');
       return res.send(svg);
     }
-    // png is client-side in real app; server returns svg with png content-type note
-    res.set('Content-Type', 'image/png');
-    res.set('X-Note', 'png export is client-side canvas rasterization in production; this endpoint returns svg for verification');
-    res.send(svg);
+    try {
+      if (format === 'png') {
+        const image = await sharp(Buffer.from(svg)).png().toBuffer();
+        res.type('image/png'); return res.send(image);
+      }
+      const pdf = new PDFDocument({ size: [800, 600], margin: 0 });
+      const chunks = [];
+      pdf.on('data', chunk => chunks.push(chunk));
+      const complete = new Promise((resolve, reject) => { pdf.on('end', resolve); pdf.on('error', reject); });
+      for (const object of objects) {
+        const o = sanitizeBoardObjects([object])[0];
+        if (o.type === 'rect') pdf.rect(o.x, o.y, o.w, o.h).stroke();
+        else if (o.type === 'ellipse') pdf.ellipse(o.x+o.w/2, o.y+o.h/2, o.w/2, o.h/2).stroke();
+        else if (o.type === 'line') pdf.moveTo(o.x,o.y).lineTo(o.x+o.w,o.y+o.h).stroke();
+        else if (o.type === 'text') pdf.fontSize(14).text(o.text,o.x,o.y,{width:o.w,height:o.h});
+      }
+      pdf.end(); await complete;
+      res.type('application/pdf'); return res.send(Buffer.concat(chunks));
+    } catch { return problem(res, c, 503, 'Export Failed', 'The export could not be rendered'); }
   });
 
   // AI diagram
   const AI_ALLOW = new Set(['rect', 'ellipse', 'text', 'line']);
-  app.post('/ai/diagram', require('write'), (req, res) => {
+  app.post('/ai/diagram', require('write'), async (req, res) => {
     const c = cid(req);
     const { prompt, resource_id: rid } = req.body || {};
     if (!prompt || String(prompt).length > 1000) return problem(res, c, 422, 'Unprocessable', 'prompt required (<=1000)');
+    if (rid) {
+      const resource = store.resources.find(x => x.id === rid && !x.deleted);
+      if (!resource || !canWrite(resource.wsId, req.key.id)) return problem(res, c, 403, 'Forbidden', 'Write access to the target is required');
+    }
+    if (process.env.AI_MODE === 'provider') {
+      try {
+        const result = await generateDiagram(String(prompt));
+        const objects = sanitizeBoardObjects(result.objects);
+        const run = { id: crypto.randomUUID(), keyId: req.key.id, resourceId: rid || null, model: result.model, createdAt: Date.now(), preview: { objects, valid: true } };
+        store.aiRuns.push(run);
+        audit(store, req.key.id, 'ai.generate', run.id);
+        return res.status(201).json({ preview: run.preview, runId: run.id, model: result.model, note: 'Review before applying to the board' });
+      } catch (error) { return problem(res, c, 503, 'AI Unavailable', error.name === 'AbortError' ? 'Provider request timed out' : 'The provider could not generate a valid diagram'); }
+    }
     // deterministic adapter: hash prompt -> objects
     const hash = crypto.createHash('sha256').update(String(prompt)).digest('hex');
     const n = 2 + (parseInt(hash.slice(0, 2), 16) % 3);
@@ -691,8 +760,12 @@ export function createApp(store) {
   });
 
   app.get('/ai/runs', require('read'), (req, res) => {
-    res.json({ data: [], note: 'ai runs are stateless deterministic adapter - no persistence in slice' });
+    res.json({ data: store.aiRuns.filter(run => run.keyId === req.key.id) });
   });
 
+  app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    return problem(res, cid(req), error.type === 'entity.too.large' ? 413 : 400, 'Invalid Request', 'The request body could not be processed');
+  });
   return { app, wsRole, canRead, canWrite };
 }

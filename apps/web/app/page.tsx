@@ -1,10 +1,12 @@
 "use client";
+import { useAccessKey } from "./_product/useAccessKey";
+import { apiFetch } from "./_product/client";
 import { useState } from "react";
 import { API_BASE } from "../lib/api";
 import { Badge, CommitField, Empty, ErrorPanel } from "./components/ui";
 
 export default function WorkspacePage() {
-  const [key, setKey] = useState("");
+  const [key, setKey] = useAccessKey();
   const [workspaces, setWorkspaces] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("Studio");
@@ -16,7 +18,7 @@ export default function WorkspacePage() {
     if (!k) return;
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/workspaces`, { headers: { "X-API-Key": k } });
+      const res = await apiFetch(`${API_BASE}/workspaces`, { headers: { "X-API-Key": k } });
       if (!res.ok) { setError(`${res.status}: ${(await res.json().catch(()=>({}))).detail || res.statusText}`); return; }
       const j = await res.json();
       setWorkspaces(j.data || []);
@@ -29,13 +31,13 @@ export default function WorkspacePage() {
 
   async function createWs(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch(`${API_BASE}/workspaces`, { method: 'POST', headers: { "X-API-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+    const res = await apiFetch(`${API_BASE}/workspaces`, { method: 'POST', headers: { "X-API-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
     if (!res.ok) { setError(`${res.status}: ${(await res.json()).detail}`); return; }
     load(key);
   }
 
   async function invite() {
-    const res = await fetch(`${API_BASE}/invitations`, { method:'POST', headers:{"X-API-Key":key,"Content-Type":"application/json"}, body: JSON.stringify({ ws_id: inviteWs, role: 'member'})});
+    const res = await apiFetch(`${API_BASE}/invitations`, { method:'POST', headers:{"X-API-Key":key,"Content-Type":"application/json"}, body: JSON.stringify({ ws_id: inviteWs, role: 'member'})});
     const j = await res.json().catch(()=>({}));
     alert(res.ok ? `Invite token: ${j.token}` : `Failed: ${j.detail}`);
   }

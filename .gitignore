@@ -5,3 +5,9 @@ apps/web/.next/
 apps/web/.turbo/
 *.log
 .DS_Store
+
+.env
+.env.*
+!.env.example
+.data/
+.build/

@@ -1,35 +1,46 @@
-# Synapse — offline-first collaborative canvas and document workspace
+# Synapse — işbirlikçi board ve belge
 
-Typed board objects with stable IDs, Tiptap documents, real Yjs sync over WebSocket, IndexedDB offline merge, immutable versions, validated AI diagrams. No paid services.
+Yjs WebSocket, IndexedDB offline cache, Tiptap belge, düzenlenebilir AI diagramları ve gerçek SVG/PNG/PDF export.
 
-![Workspace](docs/screenshots/s-workspace.png)
-![Board](docs/screenshots/s-board.png)
+Ürünleştirme uygulanıyor. Derleme, birim testi ve canlı kanıtlar ayrı izlenir; bu sürüm tüm kabul testleri tamamlanmış bir final release olarak etiketlenmedi.
 
-## Quick start (<3 min)
+## Bağımsız kurulum
 
-```bash
-cd services/api
-npm install
-ADDR=:8094 node src/index.js
-# new terminal:
-KEY=$(curl -sf -X POST localhost:8094/keys -d '{"name":"demo"}' | python3 -c "import sys,json;print(json.load(sys.stdin)['api_key'])")
-BASE_URL=http://localhost:8094 ATLAS_KEY="$KEY" bash ../scripts/demo.sh  # DEMO_OK
-# web console:
-cd ../apps/web && npm install && npm run build && PORT=3000 npm start
+macOS, Linux veya Windows üzerinde Python 3.12+ ve Linux container çalıştırabilen Docker Desktop/Engine + Compose gerekir. Bu klasör diğer dokuz proje olmadan kullanılabilir.
+
+```sh
+python3 scripts/product.py up --build -d
 ```
 
-Demo: workspace + invite → board + doc → sanitize → snapshot → comments/versions → export + AI → checkpoint + revoke.
-Evidence: `docs/evidence/phase6-demo.log`, `backup.json`, `bench.json`; screenshots `docs/screenshots/s-*.png`.
+Windows PowerShell'de aynı komutu `python` ile çalıştırın. Arayüz: http://localhost:3008. İlk açılışta **Create owner access**, ardından anahtarı **Copy access key for recovery** ile güvenli biçimde saklayın. Anahtar tarayıcı sekmesi oturumunda tutulur.
 
-## Roles
+Sağlayıcı için `AI_PROVIDER_FILE` ortam değişkenini özel dosyanıza ayarlayın. CV paketi içinde üst klasördeki AIprovider.md otomatik okunur. Dosya biçimi `baseurl=...`, `api=...`, `model id=...`; alternatif olarak AI_BASE_URL, AI_API_KEY, AI_MODEL ortam değişkenlerini kullanın. Kimlik bilgilerini repoya eklemeyin. Web'de sağlayıcı yapılandırması yetkili ve gerekli bağlamın dışarı gönderilmesini belirler. Normal testler sağlayıcıya çağrı yapmaz.
 
-owner/admin: manage; member: write; viewer: read. First POST /keys bootstraps owner (reveal-once, hashed). Invitations are manager-only; last owner protected.
+Demo için açıkça `AI_MODE=demo` kullanın. OmniStudio medya demosu ayrıca `MEDIA_BACKEND=demo` ister. Ürün profili model hatasında sentetik başarıya dönmez. `.env.example` port ve yerel model ayarlarını açıklar. Python sağlayıcı istemcilerinde `AI_DAILY_REQUEST_LIMIT` varsayılanı 1000 dış istek/UTC gündür; 0 dış çağrıyı kapatır.
 
-## Profiles
+## İşletim ve yedek
 
-- Minimal: memory store (restart loses state — labeled).
-- Advanced: PG write-through queued (migrations/001_init.sql defines shapes).
+```sh
+python3 scripts/product.py ps
+python3 scripts/product.py logs --tail 100
+python3 scripts/product.py backup ../08-Synapse-backup.tar.gz
+python3 scripts/product.py restore ../08-Synapse-backup.tar.gz --target ../08-Synapse-restored
+python3 scripts/product.py stop
+python3 scripts/product.py start
+```
 
-## Honest limits
+Yedek komutu tutarlılık için bu ürünün servislerini durdurur, /data ve /work volume içeriğini alır ve önceden çalışan servisleri yeniden başlatır. Model cache'i hariçtir. Kurulum şifreleme/imza anahtarları yedeğe dahildir; arşivi özel saklayın. Restore yalnız boş ayrı dizine çıkarır ve SHA-256 kontrol eder; çalışan volume'u otomatik değiştirmez. `down -v` veriyi siler; rutin durdurmada kullanmayın.
 
-In-memory store (restart loses state); no Hocuspocus/NestJS, S3, Redis, PDF export, real AI; Canvas2D not PixiJS; single replica rate limit; no demo video (script + log instead).
+## Mimari
+
+Express + Yjs atomik snapshot, Next.js/React/Tiptap. HTTP ve WS izinleri aynı workspace üyeliklerini kullanır. Her kurulum tek API replika kullanır. Veritabanı, anahtarlar, model ayarları ve volume'lar diğer projelerden bağımsızdır. API ve web host portları varsayılan olarak loopback'e bağlanır.
+
+## Portföy senaryosu
+
+İki oturumla aynı board/belgeyi açın; birini offline düzenleyip yeniden bağlayın, versiyon ve export karşılaştırın.
+
+## Doğrulama ve açık sınırlar
+
+İki oturumda board/belge ve mobil görünüm doğrulandı. Docker kurulum/proxy/restart/yedek/ayrı restore doğrulandı. Son offline cold-open ve revocation tarayıcı senaryosu devam ediyor. macOS üzerinde yerel kontroller yürütülüyor. Linux/macOS/Windows için eklenen CI iş akışları henüz uzakta çalıştırılmadı; tüm host platformları doğrulanmış sayılmaz. Güncel kanıtlar `docs/evidence/` altında, açık madde envanteri `docs/PRODUCTIZATION_AUDIT.md` dosyasındadır.
+
+Eski faz belgeleri [LEGACY_README](docs/LEGACY_README.md) altında tarihsel kayıt olarak korunur; eski demo/üçüncü taraf entegrasyon iddiaları yeni profilin kanıtı değildir.

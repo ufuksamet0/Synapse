@@ -29,3 +29,9 @@ Fixed during build: package.json quote escape; restore merge bug (temp-doc repla
 ## AI + Motion pass (2026-12-01)
 - AI provider: CV/AIprovider.md via scripts/ai_env.sh (AI_BASE_URL/AI_API_KEY/AI_MODEL, secret never in code). Live provider: Muse Spark 1.2 Contributor at https://api.meta.ai/v1; stub fallback labeled.
 - MotionUI: 120-200ms ease-out utilities + prefers-reduced-motion support (web _product/product.css or native Motion.swift for 09-Aura).
+
+## Full-pass (2026-12-01) — backend/UI/bench, stub-safe
+- AI stub test `services/api/test/ai-stub.test.js` PASS (deterministic preview, validated, never auto-applied, no `model` field; empty prompt 422; suite 15 passed).
+- Bench refreshed: board PUT p50 8.05ms / snapshot p50 2.42ms / yjs-1000 11.09ms (`docs/evidence/bench.json` + dated copy; file-backed persistence active).
+- Demo: `docs/evidence/demo-2026-12-01.log` DEMO_OK.
+- MotionUI `sy-*` (remote-cursor lerp etc.) + web build ok. Live diagram path recorded blocked-pending-key.

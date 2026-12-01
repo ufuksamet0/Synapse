@@ -1,0 +1,29 @@
+== health ==
+{"status":"ok"}
+(keys exist — set ATLAS_KEY)
+== workspace + invite ==
+workspace=ws_702419c32155
+{"ws_id":"ws_702419c32155","role":"member"} invite accepted
+== boards + documents ==
+board=res_9c2d35e93a05
+doc=res_6b05d681195e
+== sanitize check ==
+sanitize ok
+== snapshot ==
+{"resource_id":"res_9c2d35e93a05","snapshot":"AQPDmMUgACcBBWJvYXJkB29iamVjdHMAJwEFYm9hcmQEbWV0YQEIAMOYxSAAAXYKAmlkdwJvMQ
+== comments + versions ==
+comment=cmt_b286fb2bf31d
+version=ver_4b90d4501e84
+{"id":"res_9c2d35e93a05","wsId":"ws_702419c32155","kind":"board","name":"Board Alpha","createdAt":"2
+restore=ver_3d13fb4072a0
+restore preserved history: 1 object
+== export + AI ==
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><rect width="
+{"preview":{"objects":[{"id":"ai_0","type":"rect","x":50,"y":50,"w":100,"h":60,"z":0,"text":""},{"id":"ai_1","type":"text","x":170,"y":150,"w":100,"h":60,"z":1,"text":"flowchart 3 boxes"}],"valid":tru
+== offline checkpoint + revoke ==
+{"id":"chk_cb2cd811687c","resourceId":"res_9c2d35e93a05","keyId":"key_b6f571","clock":1,"createdAt":
+{"ws_id":"ws_702419c32155","key_id":"key_456c79","revoked":true}
+revoked checkpoint blocked: 403
+== metrics ==
+{"keys":2,"workspaces":2,"resources":4,"audit":47}
+DEMO_OK

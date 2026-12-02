@@ -11,3 +11,6 @@ apps/web/.turbo/
 !.env.example
 .data/
 .build/
+
+# typescript build cache
+*.tsbuildinfo
